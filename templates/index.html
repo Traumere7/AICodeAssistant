@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="代码优化 AI 助手 — 通过 AI 对代码进行多维度分析，输出优化建议与重构代码">
+    <title>代码优化 AI 助手</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+    <!-- highlight.js：代码高亮 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+
+    <!-- marked.js：Markdown 渲染 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.1/marked.min.js"></script>
+
+    <!-- diff2html：Diff 对比视图 -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/diff2html@3.4.48/bundles/css/diff2html.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/diff2html@3.4.48/bundles/js/diff2html-ui.min.js"></script>
+
+    <!-- 项目样式 -->
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <!-- ========== 顶部导航栏 ========== -->
+    <header class="header" id="header">
+        <div class="header-inner">
+            <div class="logo">
+                <span class="logo-icon">⚡</span>
+                <h1>代码优化 AI 助手</h1>
+            </div>
+            <p class="subtitle">基于 DeepSeek AI 的多维度代码分析与优化工具</p>
+        </div>
+    </header>
+
+    <!-- ========== 主内容区 ========== -->
+    <main class="main-container" id="mainContainer">
+        <!-- 左侧：输入面板 -->
+        <section class="panel input-panel" id="inputPanel">
+            <div class="panel-header">
+                <h2>📝 代码输入</h2>
+                <!-- 输入模式切换 -->
+                <div class="tab-group" id="tabGroup">
+                    <button class="tab-btn active" data-tab="text" id="tabText">文本模式</button>
+                    <button class="tab-btn" data-tab="file" id="tabFile">文件上传</button>
+                </div>
+            </div>
+
+            <!-- 文本模式 -->
+            <div class="tab-content active" id="textMode">
+                <!-- 语言选择 -->
+                <div class="language-select-wrapper">
+                    <label for="languageSelect">编程语言：</label>
+                    <select id="languageSelect">
+                        <option value="">自动检测</option>
+                        <option value="python">Python</option>
+                        <option value="javascript">JavaScript</option>
+                        <option value="typescript">TypeScript</option>
+                        <option value="java">Java</option>
+                        <option value="cpp">C++</option>
+                        <option value="c">C</option>
+                        <option value="go">Go</option>
+                        <option value="rust">Rust</option>
+                        <option value="ruby">Ruby</option>
+                        <option value="php">PHP</option>
+                        <option value="swift">Swift</option>
+                        <option value="kotlin">Kotlin</option>
+                        <option value="csharp">C#</option>
+                        <option value="sql">SQL</option>
+                        <option value="html">HTML</option>
+                        <option value="css">CSS</option>
+                    </select>
+                </div>
+                <!-- 代码编辑区 -->
+                <div class="editor-wrapper">
+                    <div class="line-numbers" id="lineNumbers">1</div>
+                    <textarea
+                        id="codeInput"
+                        class="code-textarea"
+                        placeholder="在此粘贴或输入你的代码..."
+                        spellcheck="false"
+                    ></textarea>
+                </div>
+                <div class="input-info">
+                    <span id="charCount">0 / 10,000 字符</span>
+                </div>
+            </div>
+
+            <!-- 文件上传模式 -->
+            <div class="tab-content" id="fileMode">
+                <div class="drop-zone" id="dropZone">
+                    <div class="drop-zone-inner">
+                        <span class="drop-icon">📂</span>
+                        <p class="drop-text">点击选择或拖拽文件到此处</p>
+                        <p class="drop-hint">支持 .py, .js, .java, .cpp, .go 等常见编程文件（最大 500KB）</p>
+                    </div>
+                    <input type="file" id="fileInput" class="file-input" accept=".py,.js,.ts,.jsx,.tsx,.java,.cpp,.c,.h,.hpp,.go,.rs,.rb,.php,.swift,.kt,.scala,.cs,.vue,.html,.css,.sql,.sh,.bat,.ps1,.r,.m,.lua,.pl,.dart">
+                </div>
+                <div class="file-info" id="fileInfo" style="display: none;">
+                    <div class="file-tag">
+                        <span class="file-name" id="fileName"></span>
+                        <span class="file-size" id="fileSize"></span>
+                        <button class="file-remove" id="fileRemove" title="移除文件">✕</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 分析按钮 -->
+            <div class="action-bar">
+                <button class="btn-analyze" id="btnAnalyze">
+                    <span class="btn-icon">🚀</span>
+                    <span class="btn-text">开始分析</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- 右侧：输出面板 -->
+        <section class="panel output-panel" id="outputPanel">
+            <div class="panel-header">
+                <h2>📊 分析报告</h2>
+                <div class="output-actions" id="outputActions" style="display: none;">
+                    <button class="btn-small" id="btnToggleView" title="查看优化后代码">
+                        <span>🔍 查看优化后代码</span>
+                    </button>
+                    <button class="btn-small" id="btnCopyCode" title="复制优化后代码">
+                        <span>📋 复制优化代码</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 初始提示 -->
+            <div class="placeholder" id="outputPlaceholder">
+                <span class="placeholder-icon">💡</span>
+                <p>输入代码后点击"开始分析"<br>AI 将从五个维度为你提供优化建议</p>
+            </div>
+
+            <!-- 加载动画 -->
+            <div class="loading" id="loading" style="display: none;">
+                <div class="loading-spinner"></div>
+                <p class="loading-text">AI 正在分析你的代码，请稍候...</p>
+                <p class="loading-hint">通常需要 10~30 秒</p>
+            </div>
+
+            <!-- 错误提示 -->
+            <div class="error-box" id="errorBox" style="display: none;">
+                <span class="error-icon">⚠️</span>
+                <p class="error-message" id="errorMessage"></p>
+            </div>
+
+            <!-- 分析结果 -->
+            <div class="result-container" id="resultContainer" style="display: none;">
+                <!-- Markdown 报告 -->
+                <div class="report-section" id="reportSection">
+                    <div class="markdown-body" id="markdownReport"></div>
+                </div>
+                <!-- Diff 对比视图 -->
+                <div class="diff-section" id="diffSection" style="display: none;">
+                    <h3>📌 代码对比（左：原始 / 右：优化后）</h3>
+                    <div id="diffOutput"></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ========== 底部信息 ========== -->
+    <footer class="footer">
+        <p>Powered by <strong>DeepSeek AI</strong> · 代码优化 AI 助手 v1.0</p>
+    </footer>
+
+    <!-- Toast 通知 -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- 项目脚本 -->
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
